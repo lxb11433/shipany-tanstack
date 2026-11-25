@@ -8,7 +8,7 @@
  * (see UPGRADING.md).
  */
 export const TEMPLATE_NAME = 'shipany-tanstack';
-export const TEMPLATE_VERSION = '1.0.9';
+export const TEMPLATE_VERSION = '1.0.10';
 
 /** Public release list: `GET ?template=<name>&locale=<locale>`. */
 export const TEMPLATE_UPDATES_API = 'https://shipany.ai/api/updates';
