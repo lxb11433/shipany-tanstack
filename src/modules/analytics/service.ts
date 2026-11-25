@@ -15,6 +15,7 @@ import {
 
 import { db } from '@/core/db';
 import { order, subscription, ticket, user } from '@/config/db/schema';
+import { REDEEM_PROVIDER } from '@/lib/redeem-code';
 
 /**
  * Signup → checkout → paid conversion, cohort-based: users who signed up in
@@ -202,7 +203,13 @@ export async function getOverviewStats(): Promise<OverviewStats> {
     db()
       .select({ status: subscription.status, n: count() })
       .from(subscription)
-      .where(inArray(subscription.status, LIVE_SUBSCRIPTION_STATUSES))
+      .where(
+        and(
+          inArray(subscription.status, LIVE_SUBSCRIPTION_STATUSES),
+          // Redeem-code subscriptions aren't paying ones.
+          ne(subscription.paymentProvider, REDEEM_PROVIDER)
+        )
+      )
       .groupBy(subscription.status),
     db().select({ n: count() }).from(ticket).where(eq(ticket.status, 'open')),
   ]);
@@ -466,7 +473,13 @@ export async function getReport({
     db()
       .select({ n: count() })
       .from(subscription)
-      .where(inArray(subscription.status, LIVE_SUBSCRIPTION_STATUSES)),
+      .where(
+        and(
+          inArray(subscription.status, LIVE_SUBSCRIPTION_STATUSES),
+          // Redeem-code subscriptions aren't paying ones.
+          ne(subscription.paymentProvider, REDEEM_PROVIDER)
+        )
+      ),
   ]);
   return {
     generatedAt: new Date().toISOString(),

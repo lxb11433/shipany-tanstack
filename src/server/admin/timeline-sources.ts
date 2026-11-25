@@ -1,4 +1,8 @@
-import type { SQL } from 'drizzle-orm';
+import { and, eq, type SQL } from 'drizzle-orm';
+
+import { db } from '@/core/db';
+import { redeemRecord } from '@/config/db/schema';
+import { formatRedeemCode } from '@/lib/redeem-code';
 
 /**
  * Plug your own tables into the admin user timeline. Use this when the event
@@ -49,4 +53,32 @@ export interface TimelineSource {
   load: (ctx: TimelineSourceContext) => Promise<TimelineSourceRow[]>;
 }
 
-export const customTimelineSources: TimelineSource[] = [];
+export const customTimelineSources: TimelineSource[] = [
+  // Redeem codes (the credits and subscription they granted show up on
+  // their own; this says which code did it).
+  {
+    kind: 'redeem_code',
+    load: ({ userId, from, by, limit }) =>
+      db()
+        .select()
+        .from(redeemRecord)
+        .where(
+          and(eq(redeemRecord.userId, userId), from(redeemRecord.createdAt))
+        )
+        .orderBy(by(redeemRecord.createdAt))
+        .limit(limit)
+        .then((rows: (typeof redeemRecord.$inferSelect)[]) =>
+          rows.map((r) => ({
+            id: r.id,
+            at: r.createdAt,
+            detail: {
+              code: formatRedeemCode(r.code),
+              ...(r.planName ? { plan: r.planName } : {}),
+              ...(r.credits ? { credits: r.credits } : {}),
+              ...(r.status === 'revoked' ? { revoked: true } : {}),
+            },
+            href: `/admin/redeem-codes?tab=records&search=${r.code}`,
+          }))
+        ),
+  },
+];

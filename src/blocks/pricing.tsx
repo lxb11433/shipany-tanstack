@@ -23,6 +23,7 @@ import { currentPathWithQuery } from '@/lib/redirect';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { usePublicConfig } from '@/hooks/use-public-config';
+import { useRedeemedPlan } from '@/hooks/use-redeemed-plan';
 import {
   PaymentProviderModal,
   type PaymentProvider,
@@ -44,6 +45,7 @@ const ALL_PROVIDERS: PaymentProvider[] = [
 export function Pricing({ title }: { title?: string } = {}) {
   const router = useRouter();
   const { data: session } = useSession();
+  const redeemed = useRedeemedPlan(!!session?.user);
 
   const { data: configsData } = usePublicConfig();
   const configs = configsData ?? {};
@@ -308,6 +310,14 @@ export function Pricing({ title }: { title?: string } = {}) {
             {m['landing.pricing.description']()}
           </p>
         </div>
+        {redeemed && (
+          <p className="bg-muted text-muted-foreground mx-auto -mt-10 mb-10 max-w-2xl rounded-lg px-4 py-3 text-center text-sm">
+            {m['landing.pricing.redeemed_notice']({
+              plan: redeemed.planName,
+              date: new Date(redeemed.currentPeriodEnd).toLocaleDateString(),
+            })}
+          </p>
+        )}
         <PricingTable groups={groups} onCheckout={handleCheckout} />
       </div>
 

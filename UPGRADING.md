@@ -4,6 +4,46 @@ Read this when a project built from this template pulls newer template code.
 Entries are newest first. Apply **every entry dated after the template version
 the project last pulled**, oldest of those first.
 
+## 2026-11-25: Dashboard sidebar defaults to classic + icon rail
+
+`DEFAULT_APPEARANCE` in `src/config/appearance.ts` now uses
+`sidebarVariant: 'sidebar'` (full-height sidebar with a border, instead of
+`inset`) and `sidebarCollapsible: 'icon'` (collapses to an icon rail instead
+of hiding). `AppSidebar`'s own prop defaults match.
+
+- Applies wherever the admin hasn't saved Settings → General → Appearance →
+  sidebar options (or Appearance is off). Saved choices still win.
+- To keep the old look, set the two values back to `'inset'` /
+  `'offcanvas'` in `DEFAULT_APPEARANCE`.
+
+## 2026-11-25: Redeem codes (off by default)
+
+Admins generate batches of codes at **Payments → Redeem Codes**
+(`/admin/redeem-codes`). A code grants a pricing-catalog product the way a
+purchase would (a subscription plan for N billing periods plus its credits,
+or a one-time product's credits) or a fixed number of credits, without an
+order. Users redeem at `/settings/redeem` (user center → Redeem Codes, with
+their history) or through `/redeem?code=<code>`.
+Off until Settings → Users → User Features → Redeem codes.
+
+- **Database**: two new tables, `redeem_code` and `redeem_record`.
+  `schema.ts` is not in git: copy both tables (and the `uniqueIndex` import)
+  from your dialect's template, then push or migrate.
+- **Permissions**: run `pnpm admin:token sync-permissions` to register
+  `admin.redeem_codes.read`, `.write`, `.create` and `.revoke`. `create`
+  hands out value and `revoke` takes it back; grant them only to the people
+  who run promotions. The default `admin` role gets `read` and `write` only.
+- **Behavior change**: `getCurrentSubscription()` (and the invite-code
+  `getUserPlan()`) now treat a redeemed subscription (`paymentProvider =
+'redeem'`) as active only until `currentPeriodEnd`. Paid subscriptions are
+  unaffected. If the project checks subscriptions in its own queries, add
+  `notEndedRedeemSubscription()` from `src/modules/subscriptions/service.ts`.
+  Analytics' active-subscription counts exclude redeemed ones.
+- Files that move together: `src/modules/redeem-codes/service.ts`,
+  `src/lib/redeem-code.ts`, the subscriptions/invite-codes/analytics service
+  changes, `src/lib/admin-operations.ts` + `src/server/admin/handlers.ts`.
+- Tests: `pnpm test:redeem`.
+
 ## 2026-11-25: Security page (change password) in the user center
 
 A new **Security** entry under Profile (`/settings/security`) lets a signed-in

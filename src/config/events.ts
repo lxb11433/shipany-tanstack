@@ -34,6 +34,8 @@ export const userEvents = {
   paywall_hit: { tone: 'amber', client: true },
   // Server only: recordEvent({ userId, kind: 'risk_flagged', detail }).
   risk_flagged: { tone: 'red' },
+  // Timeline source in src/server/admin/timeline-sources.ts.
+  redeem_code: { tone: 'green' },
 } satisfies Record<string, EventDefinition>;
 
 export type UserEventKind = keyof typeof userEvents;

@@ -79,7 +79,7 @@ export function SettingsForm({
         </p>
       </div>
 
-      <Card>
+      <Card className="max-w-2xl">
         <CardHeader>
           <CardTitle>{m['settings.profile.profile']()}</CardTitle>
         </CardHeader>

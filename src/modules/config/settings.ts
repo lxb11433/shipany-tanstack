@@ -448,6 +448,14 @@ export function getSettings(): Setting[] {
       defaultValue: String(USER_FEATURES.apikeys_enabled),
     },
     {
+      name: 'redeem_enabled',
+      title: 'Redeem codes',
+      type: 'switch',
+      group: 'user_features',
+      tab: 'user',
+      defaultValue: String(USER_FEATURES.redeem_enabled),
+    },
+    {
       name: 'tickets_enabled',
       title: 'Support tickets',
       type: 'switch',

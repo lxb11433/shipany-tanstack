@@ -1,7 +1,11 @@
-import { and, count, desc, eq, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, ne, type SQL } from 'drizzle-orm';
 
 import { db } from '@/core/db';
 import { subscription, user } from '@/config/db/schema';
+import {
+  effectiveSubscriptionStatus,
+  REDEEM_PROVIDER,
+} from '@/lib/redeem-code';
 import { respErr, respPage } from '@/lib/resp';
 import { keywordMatch } from '@/lib/sql-search';
 
@@ -22,7 +26,12 @@ export async function GET({ request, actor }: AdminHandlerContext) {
 
     const conditions: SQL[] = [];
     if (status) conditions.push(eq(subscription.status, status));
-    if (interval) conditions.push(eq(subscription.interval, interval));
+    if (interval)
+      conditions.push(
+        eq(subscription.interval, interval),
+        // Redeemed plans aren't monthly/yearly billing.
+        ne(subscription.paymentProvider, REDEEM_PROVIDER)
+      );
     const keyword = keywordMatch(searchParams.get('search'), {
       contains: [
         subscription.subscriptionNo,
@@ -69,7 +78,21 @@ export async function GET({ request, actor }: AdminHandlerContext) {
       .limit(pageSize)
       .offset(offset);
 
-    return respPage(subscriptions, total);
+    // A redeemed subscription past its end reads as expired.
+    const now = new Date();
+    return respPage(
+      subscriptions.map(
+        (s: {
+          status: string;
+          paymentProvider: string;
+          currentPeriodEnd: Date | null;
+        }) => ({
+          ...s,
+          status: effectiveSubscriptionStatus(s, now),
+        })
+      ),
+      total
+    );
   } catch (error: any) {
     return respErr(error.message || 'Internal error');
   }

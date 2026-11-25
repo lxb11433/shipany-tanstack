@@ -13,6 +13,7 @@ import * as orders from './handlers/orders';
 import * as orders_refund from './handlers/orders-refund';
 import * as permissions from './handlers/permissions';
 import * as posts from './handlers/posts';
+import * as redeem_codes from './handlers/redeem-codes';
 import * as roles_assign from './handlers/roles-assign';
 import * as roles_index from './handlers/roles-index';
 import * as roles_permissions from './handlers/roles-permissions';
@@ -94,4 +95,11 @@ export const handlers: Record<
   affiliates_withdraws_list: affiliates.WITHDRAWS,
   affiliates_withdraws_update: affiliates.UPDATE_WITHDRAW,
   affiliates_statistics: affiliates.STATISTICS,
+  redeem_codes_list: redeem_codes.LIST,
+  redeem_batches_list: redeem_codes.BATCHES,
+  redeem_codes_options: redeem_codes.OPTIONS,
+  redeem_codes_create: redeem_codes.CREATE,
+  redeem_codes_update: redeem_codes.UPDATE,
+  redeem_records_list: redeem_codes.RECORDS,
+  redeem_records_revoke: redeem_codes.REVOKE,
 };

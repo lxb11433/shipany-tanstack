@@ -157,6 +157,38 @@ const defaultPermissions = [
     description: 'Mark payout requests paid or rejected (moves money)',
   },
 
+  // Redeem codes. Generating codes hands out value (plans, credits) and
+  // revoking takes it back, so `create` and `revoke` have their own codes and
+  // no wildcard grants them.
+  {
+    code: 'admin.redeem_codes.read',
+    resource: 'redeem_codes',
+    action: 'read',
+    title: 'Read Redeem Codes',
+    description: 'View redeem codes and who redeemed them',
+  },
+  {
+    code: 'admin.redeem_codes.write',
+    resource: 'redeem_codes',
+    action: 'write',
+    title: 'Disable Redeem Codes',
+    description: 'Disable or re-enable redeem codes',
+  },
+  {
+    code: 'admin.redeem_codes.create',
+    resource: 'redeem_codes',
+    action: 'create',
+    title: 'Generate Redeem Codes',
+    description: 'Generate codes that grant plans or credits (creates value)',
+  },
+  {
+    code: 'admin.redeem_codes.revoke',
+    resource: 'redeem_codes',
+    action: 'revoke',
+    title: 'Revoke Redemptions',
+    description: 'Take back the credits and plan time a redemption granted',
+  },
+
   // Categories management
   {
     code: 'admin.categories.read',
@@ -389,6 +421,9 @@ const defaultRoles = [
       // Explicit: affiliates.reward / affiliates.withdraw move money.
       'admin.affiliates.read',
       'admin.affiliates.write',
+      // Explicit: redeem_codes.create / .revoke hand out or take back value.
+      'admin.redeem_codes.read',
+      'admin.redeem_codes.write',
       'admin.categories.*',
       // Explicit, not admin.payments.*: wildcards expand to every payments
       // code at seed time, which would silently hand out refunds (real money).
@@ -433,6 +468,7 @@ const defaultRoles = [
       'admin.subscriptions.read',
       'admin.credits.read',
       'admin.affiliates.read',
+      'admin.redeem_codes.read',
     ],
   },
 ];

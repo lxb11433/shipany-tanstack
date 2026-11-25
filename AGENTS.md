@@ -81,7 +81,8 @@ src/
 │   ├── notify/service.ts        # Bot notifications (paid orders) + client-safe templates.ts
 │   ├── guest-posts/service.ts   # Paid guest posts: pay → review → publish (refund on reject)
 │   ├── events/service.ts        # Product events (recordEvent) shown in the admin user timeline
-│   └── affiliates/service.ts    # Referral program: invite links, commissions, payouts
+│   ├── affiliates/service.ts    # Referral program: invite links, commissions, payouts
+│   └── redeem-codes/service.ts  # Redeem codes: a catalog product or credits, without an order
 │
 ├── config/
 │   ├── index.ts                 # All env vars (app, db, auth, stripe, resend, storage, ai, locale)
@@ -507,6 +508,41 @@ auto approve). Public page: `/affiliates`.
   `atomic()`. Admins pay by hand, then mark them `success` (or `rejected`,
   which returns the balance). Manual rewards and settling payouts have their
   own permissions (`admin.affiliates.reward`, `admin.affiliates.withdraw`).
+
+### Redeem codes
+
+Off until Settings → Users → User Features → Redeem codes
+(`redeem_enabled`). Admins generate batches at `/admin/redeem-codes`; users
+redeem at `/settings/redeem` (user center → Redeem Codes, with their history)
+or through `/redeem?code=<code>`.
+
+- A code hands out what a purchase would, **without an order** (no money
+  moved): kind `product` points at a `pricingCatalog` entry (guest post
+  packages excluded); a subscription product grants the plan for `periods`
+  billing periods plus its credits × periods, a one-time product its credits.
+  Kind `credits` grants a fixed amount valid `creditsValidDays` (0 = forever).
+  Credits expire exactly as the purchase's would.
+- Redeemed plans live on one subscription row per user,
+  `subscriptionNo = redeem_<userId>`, `paymentProvider = 'redeem'` (the
+  unique key stops duplicates). Same plan again extends it; another plan
+  waits until it ends; a paid subscription blocks plan codes. The other way
+  round is allowed on purpose: buying during a redeemed plan starts billing
+  at once and both run (the paid one is current; the redeemed time keeps
+  running and takes over if the paid one ends first). Pricing and Billing
+  say so via `useRedeemedPlan()`.
+- **A redeemed subscription has no provider to end it**, so it counts only
+  while `currentPeriodEnd > now`. Any "is subscribed" query must add
+  `notEndedRedeemSubscription()` from `modules/subscriptions/service`; show
+  status with `effectiveSubscriptionStatus()` from `@/lib/redeem-code`.
+  Analytics excludes them (not paying).
+- One code per batch per user (unique `redeem_record(batch_no, user_id)`).
+  Redemption and revocation are single `atomic()` writes; credit grants are
+  keyed `redeem_<recordId>`.
+- Permissions: `admin.redeem_codes.create` (generate) and `.revoke` (take
+  back unspent credits and the plan time a code added) are dedicated and
+  never granted through a wildcard; `.read` / `.write` (disable) are the
+  everyday ones.
+- Tests: `pnpm test:redeem`.
 
 ### User-center feature switches
 

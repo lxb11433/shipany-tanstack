@@ -2,6 +2,7 @@ import { createFileRoute, Outlet } from '@tanstack/react-router';
 import {
   Coins,
   CreditCard,
+  Gift,
   Handshake,
   Home,
   Key,
@@ -76,6 +77,13 @@ function SettingsLayout() {
       icon: Key,
       group: accountGroup,
       show: features.apikeys,
+    },
+    {
+      href: '/settings/redeem',
+      label: m['settings.nav.redeem'](),
+      icon: Gift,
+      group: accountGroup,
+      show: features.redeem,
     },
     {
       href: '/settings/affiliates',

@@ -44,8 +44,8 @@ export function AppSidebar({
   navItems,
   footerNavItems,
   footer,
-  variant = 'inset',
-  collapsible = 'offcanvas',
+  variant = 'sidebar',
+  collapsible = 'icon',
 }: {
   brand: React.ReactNode;
   /** Logo image shown before the brand (alone on the icon rail). */

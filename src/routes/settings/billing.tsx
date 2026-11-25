@@ -12,8 +12,10 @@ import { toast } from 'sonner';
 import { tDynamic } from '@/core/i18n/dynamic';
 import { Link } from '@/core/i18n/navigation';
 import { ApiError, apiGet, apiPost, type PageResult } from '@/lib/api-client';
+import { REDEEM_PROVIDER } from '@/lib/redeem-code';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
+import { useRedeemedPlan } from '@/hooks/use-redeemed-plan';
 import { DataTable, type Column } from '@/components/data-table';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -84,8 +86,10 @@ function statusVariant(
   return 'secondary';
 }
 
-function isCancellable(status?: string | null) {
-  const s = (status || '').toLowerCase();
+function isCancellable(sub: Subscription) {
+  // A redeemed subscription never renews, so there's nothing to cancel.
+  if (sub.paymentProvider === REDEEM_PROVIDER) return false;
+  const s = (sub.status || '').toLowerCase();
   return s === 'active' || s === 'trialing';
 }
 
@@ -114,6 +118,10 @@ function BillingPage() {
   });
   // No subscription comes back as `[]` (respData's null fallback).
   const current = currentQuery.data?.status ? currentQuery.data : null;
+  // A redeemed plan still running next to the paid one shown above.
+  const redeemed = useRedeemedPlan();
+  const redeemedAlongside =
+    current && current.paymentProvider !== REDEEM_PROVIDER ? redeemed : null;
   const currentLoaded = !currentQuery.isPending;
 
   const listQuery = useQuery({
@@ -174,8 +182,13 @@ function BillingPage() {
     },
     {
       header: m['settings.billing.interval'](),
+      // A redeemed plan is one fixed stretch, not a billing cycle.
       cell: (r) =>
-        r.interval ? (
+        r.paymentProvider === REDEEM_PROVIDER ? (
+          <span className="text-sm">
+            {m['settings.billing.interval_redeemed']()}
+          </span>
+        ) : r.interval ? (
           <span className="text-sm">
             {r.intervalCount ? `${r.intervalCount} ` : ''}
             {r.interval}
@@ -215,7 +228,9 @@ function BillingPage() {
         <span className="text-muted-foreground text-sm">
           {r.canceledEndAt
             ? new Date(r.canceledEndAt).toLocaleDateString()
-            : '—'}
+            : r.paymentProvider === REDEEM_PROVIDER && r.currentPeriodEnd
+              ? new Date(r.currentPeriodEnd).toLocaleDateString()
+              : '—'}
         </span>
       ),
     },
@@ -245,8 +260,8 @@ function BillingPage() {
               {m['settings.billing.view']()}
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => isCancellable(r.status) && setCanceling(r)}
-              disabled={!isCancellable(r.status)}
+              onClick={() => isCancellable(r) && setCanceling(r)}
+              disabled={!isCancellable(r)}
             >
               <XCircle className="size-4" />
               {m['settings.billing.cancel']()}
@@ -270,18 +285,32 @@ function BillingPage() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>{m['settings.billing.subscription']()}</CardTitle>
-            <Link
-              href="/pricing"
-              className={cn(
-                buttonVariants({ variant: 'outline', size: 'sm' }),
-                'gap-2'
+            <div className="flex items-center gap-2">
+              {/* Same flow as the list's Cancel action (one confirm dialog). */}
+              {current && isCancellable(current) && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="gap-2"
+                  onClick={() => setCanceling(current)}
+                >
+                  <XCircle className="size-4" />
+                  {m['settings.billing.cancel']()}
+                </Button>
               )}
-            >
-              <Pencil className="size-4" />
-              {current
-                ? m['settings.billing.adjust']()
-                : m['settings.billing.subscribe']()}
-            </Link>
+              <Link
+                href="/pricing"
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'sm' }),
+                  'gap-2'
+                )}
+              >
+                <Pencil className="size-4" />
+                {current
+                  ? m['settings.billing.adjust']()
+                  : m['settings.billing.subscribe']()}
+              </Link>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -297,13 +326,22 @@ function BillingPage() {
                   {current.status}
                 </Badge>
               </div>
-              {current.amount && current.currency && (
+              {/* `!!`: a redeemed plan's amount is 0, which React would print. */}
+              {!!current.amount && !!current.currency && (
                 <p className="text-muted-foreground text-sm">
                   {formatAmount(current.amount, current.currency)}
                   {current.interval ? ` / ${current.interval}` : ''}
                 </p>
               )}
-              {current.canceledEndAt ? (
+              {current.paymentProvider === REDEEM_PROVIDER ? (
+                <p className="text-muted-foreground text-sm">
+                  {m['settings.billing.redeemed_until']({
+                    date: current.currentPeriodEnd
+                      ? new Date(current.currentPeriodEnd).toLocaleDateString()
+                      : '—',
+                  })}
+                </p>
+              ) : current.canceledEndAt ? (
                 <p className="text-destructive text-sm">
                   {m['settings.billing.ends_on']({
                     date: new Date(current.canceledEndAt).toLocaleDateString(),
@@ -318,6 +356,16 @@ function BillingPage() {
                   })}
                 </p>
               ) : null}
+              {redeemedAlongside && (
+                <p className="text-muted-foreground text-sm">
+                  {m['settings.billing.redeemed_alongside']({
+                    plan: redeemedAlongside.planName,
+                    date: new Date(
+                      redeemedAlongside.currentPeriodEnd
+                    ).toLocaleDateString(),
+                  })}
+                </p>
+              )}
             </div>
           ) : (
             <p className="text-muted-foreground text-3xl font-bold">
@@ -394,7 +442,9 @@ function BillingPage() {
                   : '—'}
               </DetailRow>
               <DetailRow label={m['settings.billing.provider']()}>
-                {viewing.paymentProvider}
+                {viewing.paymentProvider === REDEEM_PROVIDER
+                  ? m['settings.billing.provider_redeem']()
+                  : viewing.paymentProvider}
               </DetailRow>
               <DetailRow label={m['settings.billing.period_start']()}>
                 {viewing.currentPeriodStart

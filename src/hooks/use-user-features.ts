@@ -15,6 +15,7 @@ export function useUserFeatures() {
     billing: isUserFeatureOn(data, 'billing_enabled'),
     payments: isUserFeatureOn(data, 'payments_enabled'),
     apikeys: isUserFeatureOn(data, 'apikeys_enabled'),
+    redeem: isUserFeatureOn(data, 'redeem_enabled'),
     tickets: isUserFeatureOn(data, 'tickets_enabled'),
     affiliates: isUserFeatureOn(data, 'affiliates_enabled'),
   };

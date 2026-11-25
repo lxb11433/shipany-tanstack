@@ -1,10 +1,11 @@
 import { randomBytes } from 'crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, gt, ne, or, sql } from 'drizzle-orm';
 
 import { db } from '@/core/db';
 import { atomic, AtomicGuardError, guard } from '@/core/db/atomic';
 import { inviteCode, subscription, userInvite } from '@/config/db/schema';
 import { getUuid } from '@/lib/hash';
+import { REDEEM_PROVIDER } from '@/lib/redeem-code';
 
 // ─── Admin: Create invite codes ──────────────────────────────────────────────
 
@@ -184,7 +185,15 @@ export async function getUserPlan(userId: string): Promise<{
     .select()
     .from(subscription)
     .where(
-      and(eq(subscription.userId, userId), eq(subscription.status, 'active'))
+      and(
+        eq(subscription.userId, userId),
+        eq(subscription.status, 'active'),
+        // A redeemed subscription counts until its period ends.
+        or(
+          ne(subscription.paymentProvider, REDEEM_PROVIDER),
+          gt(subscription.currentPeriodEnd, new Date())
+        )
+      )
     )
     .limit(1);
 

@@ -362,6 +362,89 @@ export const adminOperations: AdminOperation[] = [
     remove
   ),
   op(
+    'redeem_codes_list',
+    'List redeem codes with their grant and usage. status: active, disabled, used_up or expired.',
+    'redeem_codes.read',
+    'GET',
+    'redeem-codes',
+    z
+      .object({
+        ...search,
+        status: z.enum(['active', 'disabled', 'used_up', 'expired']).optional(),
+        batchNo: id.optional(),
+      })
+      .strict()
+  ),
+  op(
+    'redeem_batches_list',
+    'List redeem code batches (one generation each) with their grant, code count and usage. Search matches the note or an exact batch number.',
+    'redeem_codes.read',
+    'GET',
+    'redeem-codes/batches',
+    z.object(search).strict()
+  ),
+  op(
+    'redeem_codes_options',
+    'Catalog products a redeem code can grant (guest post packages excluded).',
+    'redeem_codes.read',
+    'GET',
+    'redeem-codes/options',
+    empty
+  ),
+  op(
+    'redeem_codes_create',
+    "Generate a batch of redeem codes. kind 'product' grants a pricing catalog product (subscriptions for `periods` billing periods); kind 'credits' grants `credits` valid `creditsValidDays` (0 = forever). A user redeems one code per batch. Creates value: dedicated permission.",
+    'redeem_codes.create',
+    'POST',
+    'redeem-codes',
+    z
+      .object({
+        kind: z.enum(['product', 'credits']),
+        productId: id.optional(),
+        periods: z.number().int().min(1).max(120).optional(),
+        credits: z.number().int().min(1).max(100_000_000).optional(),
+        creditsValidDays: z.number().int().min(0).max(36_500).optional(),
+        count: z.number().int().min(1).max(500),
+        maxUses: z.number().int().min(1).max(1_000_000).optional(),
+        expiresAt: z.iso.datetime({ offset: true }).nullable().optional(),
+        note: short.optional(),
+      })
+      .strict()
+  ),
+  op(
+    'redeem_codes_update',
+    'Disable or re-enable redeem codes, by ids or a whole batch (batchNo). Already redeemed grants are kept.',
+    'redeem_codes.write',
+    'PATCH',
+    'redeem-codes',
+    z
+      .object({
+        ids: z.array(id).min(1).max(500).optional(),
+        batchNo: id.optional(),
+        status: z.enum(['active', 'disabled']),
+      })
+      .strict()
+      .refine((v) => !!v.ids !== !!v.batchNo, {
+        message: 'Pass either ids or batchNo',
+      })
+  ),
+  op(
+    'redeem_records_list',
+    'List redemptions (who redeemed which code, and what it granted).',
+    'redeem_codes.read',
+    'GET',
+    'redeem-codes/records',
+    z.object({ ...search, codeId: id.optional() }).strict()
+  ),
+  op(
+    'redeem_records_revoke',
+    'Revoke a redemption: takes back its unspent credits and the subscription time it added. Takes value away: dedicated permission.',
+    'redeem_codes.revoke',
+    'POST',
+    'redeem-codes/records',
+    z.object({ id }).strict()
+  ),
+  op(
     'permissions_list',
     'List permission definitions.',
     'permissions.read',

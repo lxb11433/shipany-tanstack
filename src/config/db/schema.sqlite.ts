@@ -6,7 +6,13 @@
  */
 
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 
 const table = sqliteTable;
 
@@ -936,3 +942,89 @@ export type AffiliateReward = typeof affiliateReward.$inferSelect;
 export type NewAffiliateReward = typeof affiliateReward.$inferInsert;
 export type AffiliateWithdraw = typeof affiliateWithdraw.$inferSelect;
 export type NewAffiliateWithdraw = typeof affiliateWithdraw.$inferInsert;
+
+// ─── Redeem codes ───────────────────────────────────────────────────────────
+// Admin-generated codes that hand out what a purchase would: a catalog
+// product (a subscription for N periods, or a one-time product's credits) or
+// a fixed number of credits. Each generation is one batch; a user redeems at
+// most one code per batch (unique below). See src/modules/redeem-codes.
+export const redeemCode = table(
+  'redeem_code',
+  {
+    id: text('id').primaryKey(),
+    code: text('code').notNull().unique(),
+    /** All codes generated together; a user redeems one code per batch. */
+    batchNo: text('batch_no').notNull(),
+    /** 'product' (a pricing catalog product) | 'credits' (a fixed amount). */
+    kind: text('kind').notNull(),
+    productId: text('product_id').notNull().default(''),
+    /** Subscription products: how many billing periods one code grants. */
+    periods: integer('periods').notNull().default(1),
+    /** 'credits' codes: amount and validity (0 = never expires). */
+    credits: integer('credits').notNull().default(0),
+    creditsValidDays: integer('credits_valid_days').notNull().default(0),
+    maxUses: integer('max_uses').notNull().default(1),
+    usedCount: integer('used_count').notNull().default(0),
+    /** 'active' | 'disabled' */
+    status: text('status').notNull().default('active'),
+    note: text('note'),
+    createdBy: text('created_by').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    expiresAt: integer('expires_at', { mode: 'timestamp' }),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer('updated_at', { mode: 'timestamp' })
+      .notNull()
+      .$defaultFn(() => new Date())
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index('idx_redeem_code_batch').on(t.batchNo),
+    index('idx_redeem_code_created').on(t.createdAt),
+  ]
+);
+
+export const redeemRecord = table(
+  'redeem_record',
+  {
+    id: text('id').primaryKey(),
+    codeId: text('code_id')
+      .notNull()
+      .references(() => redeemCode.id, { onDelete: 'cascade' }),
+    code: text('code').notNull(),
+    batchNo: text('batch_no').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    userEmail: text('user_email').notNull().default(''),
+    kind: text('kind').notNull(),
+    productId: text('product_id').notNull().default(''),
+    planName: text('plan_name').notNull().default(''),
+    /** Credits granted, and the grant's credit.transaction_no. */
+    credits: integer('credits').notNull().default(0),
+    creditTransactionNo: text('credit_transaction_no').notNull().default(''),
+    /** The redeemed subscription (`redeem_<userId>`) and the time it added. */
+    subscriptionNo: text('subscription_no').notNull().default(''),
+    periodStart: integer('period_start', { mode: 'timestamp' }),
+    periodEnd: integer('period_end', { mode: 'timestamp' }),
+    /** 'active' | 'revoked' */
+    status: text('status').notNull().default('active'),
+    revokedAt: integer('revoked_at', { mode: 'timestamp' }),
+    revokedBy: text('revoked_by'),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    uniqueIndex('uq_redeem_record_batch_user').on(t.batchNo, t.userId),
+    index('idx_redeem_record_code').on(t.codeId),
+    index('idx_redeem_record_user').on(t.userId, t.createdAt),
+  ]
+);
+
+export type RedeemCode = typeof redeemCode.$inferSelect;
+export type NewRedeemCode = typeof redeemCode.$inferInsert;
+export type RedeemRecord = typeof redeemRecord.$inferSelect;
+export type NewRedeemRecord = typeof redeemRecord.$inferInsert;

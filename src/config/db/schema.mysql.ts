@@ -14,6 +14,7 @@ import {
   mysqlTable,
   text,
   timestamp,
+  uniqueIndex,
   varchar,
 } from 'drizzle-orm/mysql-core';
 
@@ -774,3 +775,84 @@ export type AffiliateReward = typeof affiliateReward.$inferSelect;
 export type NewAffiliateReward = typeof affiliateReward.$inferInsert;
 export type AffiliateWithdraw = typeof affiliateWithdraw.$inferSelect;
 export type NewAffiliateWithdraw = typeof affiliateWithdraw.$inferInsert;
+
+// ─── Redeem codes ───────────────────────────────────────────────────────────
+// Admin-generated codes that hand out what a purchase would: a catalog
+// product (a subscription for N periods, or a one-time product's credits) or
+// a fixed number of credits. Each generation is one batch; a user redeems at
+// most one code per batch (unique below). See src/modules/redeem-codes.
+export const redeemCode = table(
+  'redeem_code',
+  {
+    id: varchar191('id').primaryKey(),
+    code: varchar191('code').notNull().unique(),
+    /** All codes generated together; a user redeems one code per batch. */
+    batchNo: varchar191('batch_no').notNull(),
+    /** 'product' (a pricing catalog product) | 'credits' (a fixed amount). */
+    kind: varchar191('kind').notNull(),
+    productId: varchar191('product_id').notNull().default(''),
+    /** Subscription products: how many billing periods one code grants. */
+    periods: int('periods').notNull().default(1),
+    /** 'credits' codes: amount and validity (0 = never expires). */
+    credits: int('credits').notNull().default(0),
+    creditsValidDays: int('credits_valid_days').notNull().default(0),
+    maxUses: int('max_uses').notNull().default(1),
+    usedCount: int('used_count').notNull().default(0),
+    /** 'active' | 'disabled' */
+    status: varchar191('status').notNull().default('active'),
+    note: text('note'),
+    createdBy: varchar191('created_by').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    expiresAt: timestamp('expires_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+  },
+  (t) => [
+    index('idx_redeem_code_batch').on(t.batchNo),
+    index('idx_redeem_code_created').on(t.createdAt),
+  ]
+);
+
+export const redeemRecord = table(
+  'redeem_record',
+  {
+    id: varchar191('id').primaryKey(),
+    codeId: varchar191('code_id')
+      .notNull()
+      .references(() => redeemCode.id, { onDelete: 'cascade' }),
+    code: varchar191('code').notNull(),
+    batchNo: varchar191('batch_no').notNull(),
+    userId: varchar191('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    userEmail: varchar191('user_email').notNull().default(''),
+    kind: varchar191('kind').notNull(),
+    productId: varchar191('product_id').notNull().default(''),
+    planName: varchar191('plan_name').notNull().default(''),
+    /** Credits granted, and the grant's credit.transaction_no. */
+    credits: int('credits').notNull().default(0),
+    creditTransactionNo: varchar191('credit_transaction_no')
+      .notNull()
+      .default(''),
+    /** The redeemed subscription (`redeem_<userId>`) and the time it added. */
+    subscriptionNo: varchar191('subscription_no').notNull().default(''),
+    periodStart: timestamp('period_start'),
+    periodEnd: timestamp('period_end'),
+    /** 'active' | 'revoked' */
+    status: varchar191('status').notNull().default('active'),
+    revokedAt: timestamp('revoked_at'),
+    revokedBy: varchar191('revoked_by'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('uq_redeem_record_batch_user').on(t.batchNo, t.userId),
+    index('idx_redeem_record_code').on(t.codeId),
+    index('idx_redeem_record_user').on(t.userId, t.createdAt),
+  ]
+);
+
+export type RedeemCode = typeof redeemCode.$inferSelect;
+export type NewRedeemCode = typeof redeemCode.$inferInsert;
+export type RedeemRecord = typeof redeemRecord.$inferSelect;
+export type NewRedeemRecord = typeof redeemRecord.$inferInsert;

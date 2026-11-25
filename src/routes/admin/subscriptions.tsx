@@ -120,7 +120,10 @@ function SubscriptionsPage() {
     },
     {
       header: m['admin.subscriptions.interval'](),
-      cell: (s) => s.interval || '—',
+      cell: (s) =>
+        s.paymentProvider === 'redeem'
+          ? m['admin.subscriptions.interval_redeemed']()
+          : s.interval || '—',
     },
     {
       header: m['admin.subscriptions.status'](),

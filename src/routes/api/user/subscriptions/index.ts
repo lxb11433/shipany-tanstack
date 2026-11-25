@@ -1,9 +1,24 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { and, count, desc, eq, like, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  like,
+  lte,
+  ne,
+  or,
+  type SQL,
+} from 'drizzle-orm';
 
 import { getAuth } from '@/core/auth';
 import { db } from '@/core/db';
 import { subscription } from '@/config/db/schema';
+import {
+  effectiveSubscriptionStatus,
+  REDEEM_PROVIDER,
+} from '@/lib/redeem-code';
 import { respErr, respPage } from '@/lib/resp';
 
 async function GET({ request }: { request: Request }) {
@@ -25,7 +40,24 @@ async function GET({ request }: { request: Request }) {
 
     const conditions: SQL[] = [eq(subscription.userId, session.user.id)];
     if (status && status !== 'all') {
-      conditions.push(eq(subscription.status, status));
+      // A redeemed subscription past its end is expired, whatever the row says.
+      const now = new Date();
+      const ended = and(
+        eq(subscription.paymentProvider, REDEEM_PROVIDER),
+        eq(subscription.status, 'active'),
+        lte(subscription.currentPeriodEnd, now)
+      )!;
+      if (status === 'active')
+        conditions.push(
+          eq(subscription.status, 'active'),
+          or(
+            ne(subscription.paymentProvider, REDEEM_PROVIDER),
+            gt(subscription.currentPeriodEnd, now)
+          )!
+        );
+      else if (status === 'expired')
+        conditions.push(or(eq(subscription.status, 'expired'), ended)!);
+      else conditions.push(eq(subscription.status, status));
     }
     if (search) {
       conditions.push(
@@ -52,7 +84,15 @@ async function GET({ request }: { request: Request }) {
       .limit(pageSize)
       .offset(offset);
 
-    return respPage(rows, totalResult.count);
+    // A redeemed subscription past its end reads as expired.
+    const now = new Date();
+    return respPage(
+      rows.map((r: typeof subscription.$inferSelect) => ({
+        ...r,
+        status: effectiveSubscriptionStatus(r, now),
+      })),
+      totalResult.count
+    );
   } catch (error: any) {
     return respErr(error.message || 'Internal error');
   }

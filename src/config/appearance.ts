@@ -104,8 +104,8 @@ export const DEFAULT_APPEARANCE: Appearance = {
   theme: 'classic',
   font: 'inter',
   fontSize: 'md',
-  sidebarVariant: 'inset',
-  sidebarCollapsible: 'offcanvas',
+  sidebarVariant: 'sidebar',
+  sidebarCollapsible: 'icon',
 };
 
 const OPTIONS: Record<AppearanceKey, readonly { id: string }[]> = {

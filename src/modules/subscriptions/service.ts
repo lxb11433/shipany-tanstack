@@ -1,8 +1,9 @@
-import { and, count, desc, eq, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, ne, or } from 'drizzle-orm';
 
 import { db } from '@/core/db';
 import { subscription } from '@/config/db/schema';
 import { getSnowId, getUuid } from '@/lib/hash';
+import { REDEEM_PROVIDER } from '@/lib/redeem-code';
 
 export enum SubscriptionStatus {
   PENDING = 'pending',
@@ -12,6 +13,18 @@ export enum SubscriptionStatus {
   TRIALING = 'trialing',
   EXPIRED = 'expired',
   PAUSED = 'paused',
+}
+
+/**
+ * Redeem-code subscriptions (provider 'redeem') have no provider to report
+ * their end, so they count only until `currentPeriodEnd`. Add this to any
+ * "is subscribed" query.
+ */
+export function notEndedRedeemSubscription(now = new Date()) {
+  return or(
+    ne(subscription.paymentProvider, REDEEM_PROVIDER),
+    gt(subscription.currentPeriodEnd, now)
+  )!;
 }
 
 export type NewSubscription = typeof subscription.$inferInsert;
@@ -71,10 +84,28 @@ export async function getCurrentSubscription(userId: string) {
           SubscriptionStatus.ACTIVE,
           SubscriptionStatus.PENDING_CANCEL,
           SubscriptionStatus.TRIALING,
-        ])
+        ]),
+        notEndedRedeemSubscription()
       )
     )
     .orderBy(desc(subscription.createdAt))
+    .limit(1);
+  return result;
+}
+
+/** The user's redeemed plan while it lasts (it runs alongside a paid one). */
+export async function getActiveRedeemSubscription(userId: string) {
+  const [result] = await db()
+    .select()
+    .from(subscription)
+    .where(
+      and(
+        eq(subscription.userId, userId),
+        eq(subscription.paymentProvider, REDEEM_PROVIDER),
+        eq(subscription.status, SubscriptionStatus.ACTIVE),
+        gt(subscription.currentPeriodEnd, new Date())
+      )
+    )
     .limit(1);
   return result;
 }

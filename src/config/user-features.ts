@@ -12,6 +12,11 @@ export const USER_FEATURES = {
   payments_enabled: true,
   /** API Keys page. Off until the project actually offers an API. */
   apikeys_enabled: false,
+  /**
+   * Redeem codes: the user-center Redeem page and /redeem?code= links.
+   * Off until the project hands out codes (admin: Payments → Redeem Codes).
+   */
+  redeem_enabled: false,
   /** Support tickets: the page and the floating support button. */
   tickets_enabled: true,
   /**

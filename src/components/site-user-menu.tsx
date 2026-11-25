@@ -1,6 +1,6 @@
 'use client';
 
-import { LogOutIcon, SettingsIcon, ShieldIcon } from 'lucide-react';
+import { LogOutIcon, ShieldIcon, UserRoundIcon } from 'lucide-react';
 
 import { signOut } from '@/core/auth/client';
 import { Link, useRouter } from '@/core/i18n/navigation';
@@ -66,8 +66,8 @@ export function SiteUserMenu({
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/settings" />}>
-          <SettingsIcon className="size-4" />
-          {m['common.nav.settings']()}
+          <UserRoundIcon className="size-4" />
+          {m['common.nav.user_center']()}
         </DropdownMenuItem>
         {isAdmin && (
           <DropdownMenuItem render={<Link href="/admin" />}>
