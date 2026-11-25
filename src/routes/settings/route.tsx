@@ -9,6 +9,7 @@ import {
   LifeBuoy,
   PenLine,
   Receipt,
+  ShieldCheck,
   User,
 } from 'lucide-react';
 
@@ -40,6 +41,13 @@ function SettingsLayout() {
       label: m['settings.nav.profile'](),
       icon: User,
       group: accountGroup,
+    },
+    {
+      href: '/settings/security',
+      label: m['settings.nav.security'](),
+      icon: ShieldCheck,
+      group: accountGroup,
+      show: features.security,
     },
     {
       href: '/settings/credits',

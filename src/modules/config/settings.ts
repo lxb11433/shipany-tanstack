@@ -408,6 +408,14 @@ export function getSettings(): Setting[] {
 
     // ─── Users / User features ───────────────────────────────────────
     {
+      name: 'security_enabled',
+      title: 'Security',
+      type: 'switch',
+      group: 'user_features',
+      tab: 'user',
+      defaultValue: String(USER_FEATURES.security_enabled),
+    },
+    {
       name: 'credits_enabled',
       title: 'Credits',
       type: 'switch',

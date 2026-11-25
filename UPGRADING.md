@@ -4,6 +4,28 @@ Read this when a project built from this template pulls newer template code.
 Entries are newest first. Apply **every entry dated after the template version
 the project last pulled**, oldest of those first.
 
+## 2026-11-25: Security page (change password) in the user center
+
+A new **Security** entry under Profile (`/settings/security`) lets a signed-in
+user change their own password. It uses better-auth's built-in
+`/change-password` (current password required, rate-limited by better-auth),
+and a change signs out every device, including the current one.
+
+- New user feature switch `security_enabled`, **on by default**, at Settings →
+  Users → User Features. Turn it off to hide the page. No schema, env or
+  permission changes.
+- Accounts with only Google/GitHub sign-in have no password to change; the page
+  points them to the forgot-password email, which adds one.
+- `/forgot-password` now locks the email to the signed-in user's own address
+  (signed-out visitors still type one), so a typo can't send the link elsewhere.
+- `TextField` (`src/components/form-field.tsx`) gained an optional
+  `labelAction` prop (e.g. a "Forgot password?" link beside the label). Other
+  forms are unchanged.
+- If the project customized `src/routes/settings/route.tsx`,
+  `src/config/user-features.ts`, `src/hooks/use-user-features.ts`,
+  `src/routes/api/config/public.ts` or `src/modules/config/settings.ts`, merge
+  the `security` entries into each; they move together.
+
 ## 2026-11-17: Do not cache missing build assets
 
 `src/server.ts` now returns `404` with `Cache-Control: no-store` for missing

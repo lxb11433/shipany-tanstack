@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 
-import { requestPasswordReset } from '@/core/auth/client';
+import { requestPasswordReset, useSession } from '@/core/auth/client';
 import { Link } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
 import { m } from '@/paraglide/messages.js';
 import { localizeHref } from '@/paraglide/runtime.js';
 import { usePublicConfig } from '@/hooks/use-public-config';
+import { useUserFeatures } from '@/hooks/use-user-features';
 import { TextField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,6 +36,23 @@ function ForgotPasswordPage() {
   const configsLoaded = configQuery.isSuccess;
   const passwordResetEnabled = configs.password_reset_enabled === 'true';
 
+  // Signed in (e.g. a Google/GitHub user setting a first password from
+  // Settings → Security): the link goes to this account's own email, so a
+  // typo can't send it elsewhere. To reset another account, sign out first.
+  const { data: session } = useSession();
+  const sessionEmail = session?.user?.email || '';
+  const securityOn = useUserFeatures().security;
+  const backHref = !sessionEmail
+    ? '/sign-in'
+    : securityOn
+      ? '/settings/security'
+      : '/settings';
+  const backLabel = !sessionEmail
+    ? m['common.sign.back_to_sign_in']()
+    : securityOn
+      ? m['common.sign.back_to_security']()
+      : m['common.sign.back_to_settings']();
+
   const form = useForm({
     defaultValues: { email: '' },
     validators: { onSubmit: forgotSchema },
@@ -43,14 +61,12 @@ function ForgotPasswordPage() {
       try {
         const origin = window.location.origin;
         const redirectTo = `${origin}${localizeHref('/reset-password')}`;
-        const result = await requestPasswordReset({
-          email: value.email,
-          redirectTo,
-        });
+        const email = sessionEmail || value.email;
+        const result = await requestPasswordReset({ email, redirectTo });
         if (result.error) {
           setError(result.error.message || 'Request failed');
         } else {
-          setSentEmail(value.email);
+          setSentEmail(email);
           setSent(true);
         }
       } catch (err: any) {
@@ -58,6 +74,10 @@ function ForgotPasswordPage() {
       }
     },
   });
+
+  useEffect(() => {
+    if (sessionEmail) form.setFieldValue('email', sessionEmail);
+  }, [sessionEmail, form]);
 
   return (
     <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
@@ -91,10 +111,10 @@ function ForgotPasswordPage() {
                 </div>
                 <Field>
                   <Link
-                    href="/sign-in"
+                    href={backHref}
                     className="text-center text-sm underline underline-offset-4"
                   >
-                    {m['common.sign.back_to_sign_in']()}
+                    {backLabel}
                   </Link>
                 </Field>
               </FieldGroup>
@@ -107,10 +127,10 @@ function ForgotPasswordPage() {
                 </p>
                 <Field>
                   <Link
-                    href="/sign-in"
+                    href={backHref}
                     className="text-center text-sm underline underline-offset-4"
                   >
-                    {m['common.sign.back_to_sign_in']()}
+                    {backLabel}
                   </Link>
                 </Field>
               </FieldGroup>
@@ -135,9 +155,15 @@ function ForgotPasswordPage() {
                         type="email"
                         required
                         placeholder={m['common.sign.email_placeholder']()}
+                        disabled={!!sessionEmail}
                       />
                     )}
                   </form.Field>
+                  {sessionEmail && (
+                    <p className="text-muted-foreground -mt-2 text-sm">
+                      {m['common.sign.reset_signed_in_hint']()}
+                    </p>
+                  )}
                   <Field>
                     <form.Subscribe selector={(s) => s.isSubmitting}>
                       {(isSubmitting) => (
@@ -150,10 +176,10 @@ function ForgotPasswordPage() {
                     </form.Subscribe>
                     <FieldDescription className="text-center">
                       <Link
-                        href="/sign-in"
+                        href={backHref}
                         className="underline underline-offset-4"
                       >
-                        {m['common.sign.back_to_sign_in']()}
+                        {backLabel}
                       </Link>
                     </FieldDescription>
                   </Field>

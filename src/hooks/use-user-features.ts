@@ -10,6 +10,7 @@ export function useUserFeatures() {
   const { data, isSuccess } = usePublicConfig();
   return {
     loaded: isSuccess,
+    security: isUserFeatureOn(data, 'security_enabled'),
     credits: isUserFeatureOn(data, 'credits_enabled'),
     billing: isUserFeatureOn(data, 'billing_enabled'),
     payments: isUserFeatureOn(data, 'payments_enabled'),

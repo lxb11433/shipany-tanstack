@@ -19,6 +19,7 @@ const publicKeys = [
   'google_client_id',
   'github_auth_enabled',
   'invite_code_required',
+  'security_enabled',
   'credits_enabled',
   'billing_enabled',
   'payments_enabled',

@@ -5,6 +5,8 @@
  * the setting has never been saved.
  */
 export const USER_FEATURES = {
+  /** Security page (change password). */
+  security_enabled: true,
   credits_enabled: true,
   billing_enabled: true,
   payments_enabled: true,

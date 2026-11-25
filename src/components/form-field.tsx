@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { AnyFieldApi } from '@tanstack/react-form';
 
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -25,6 +26,7 @@ export function TextField({
   autoComplete,
   required,
   disabled,
+  labelAction,
 }: {
   field: AnyFieldApi;
   label: string;
@@ -33,12 +35,21 @@ export function TextField({
   autoComplete?: string;
   required?: boolean;
   disabled?: boolean;
+  /** Shown at the right of the label, e.g. a "Forgot password?" link. */
+  labelAction?: ReactNode;
 }) {
   const error = fieldError(field);
 
   return (
     <Field>
-      <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
+      {labelAction ? (
+        <div className="flex items-center justify-between gap-2">
+          <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
+          {labelAction}
+        </div>
+      ) : (
+        <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
+      )}
       <Input
         id={field.name}
         name={field.name}
