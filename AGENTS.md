@@ -1,3 +1,12 @@
+## Project Context: SwapImageText (Overseas)
+
+- Standalone overseas English-first image text editing SaaS (working name: SwapImageText).
+- Product baseline: see [docs/overseas-image-text-prd-v1.1.md](docs/overseas-image-text-prd-v1.1.md).
+- Target production runtime: Node container + PostgreSQL + private object storage (with `sharp` startup self-check); local dev uses SQLite (`file:data/local.db`).
+- Strict isolation: never copy domestic users, historical images, orders, or secrets from `D:\work\aipostermaker`.
+
+---
+
 # ShipAny TanStack — Agent Instructions
 
 This is a **headless SaaS engine** — pre-wired business logic (payments, credits, subscriptions, auth, RBAC) with minimal UI. Users build their product pages on top of it.
